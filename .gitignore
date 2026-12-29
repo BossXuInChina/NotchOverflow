@@ -1,0 +1,9 @@
+.DS_Store
+/build/
+/NotchOverflow
+*.app/
+*.dSYM/
+*.bundle/
+config.json
+shortcuts.json
+*.log

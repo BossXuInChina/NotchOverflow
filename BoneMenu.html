@@ -1,0 +1,448 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NotchOverflow · 骨头菜单</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.scene{padding:70px 10px 28px;border-radius:16px;background:radial-gradient(ellipse at 10% 105%,#99b3c6,transparent 65%),linear-gradient(132deg,#dde6ee,#a7bcca 60%,#d3deda);color:#181b21}
+main{width:min(302px,100%);margin:auto;background:#fafbfcef;border:1px solid #ffffffbb;border-radius:21px;box-shadow:0 16px 38px #192c4630,0 3px 8px #24395214,0 0 0 .6px #35465e33;position:relative;padding:10px 7px 7px}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:9px;height:34px;padding:0 12px;outline-offset:-2px}
+button:hover,button:focus-visible{background:#171f3010}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 5.4s infinite}
+@keyframes blink{0%,42%,46%,100%{transform:scaleY(1)}44%{transform:scaleY(.12)}}
+svg{width:17px;flex-shrink:0}
+.app{height:36px;font-weight:500;padding-left:9px}
+.app img{width:26px;height:26px}.app:hover,.app:focus-visible{background:#176ff0;color:white}
+.app span{margin-left:auto;opacity:0;font-size:15px}.app:hover span,.app:focus-visible span{opacity:1}
+hr{border:none;border-top:1px solid #17263c1a;margin:6px 9px}
+.switch{width:27px;height:16px;border-radius:10px;background:#bec1c6;padding:2px;margin-left:auto}
+.switch:after{content:'';display:block;width:12px;height:12px;border-radius:50%;background:white;box-shadow:0 1px 2px #0002;transition:.18s}
+[aria-checked=true] .switch{background:#2eb958}[aria-checked=true] .switch:after{transform:translateX(11px)}
+p{font-size:12px;line-height:1.65;color:#666e77;margin:8px 12px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<div class="scene"><style>
+.scene{padding:12px 8px 20px;background:linear-gradient(150deg,#c5dfef,#94b4ca 55%,#829fb7)}
+main{margin-top:0;min-height:314px}#dog{display:none}
+#park{max-width:460px;margin:auto;position:relative;user-select:none}
+#yard{display:block;width:100%;overflow:visible;touch-action:none}
+#yard text{font-weight:500;font-size:12px;fill:#284456}
+#toy{cursor:grab;filter:drop-shadow(0 2px 1px #59390f38)}
+#toy:active{cursor:grabbing}
+#pet{cursor:pointer}
+</style>
+<style>
+.scene{padding:0 6px 52px;background:linear-gradient(145deg,#d7e5e9,#99b7ce 65%,#839fb4)}
+#park{position:relative;z-index:2;pointer-events:none}
+#toy,#pet{pointer-events:all}
+main{width:min(224px,77%);border:none;isolation:isolate;box-shadow:none;min-height:0;background:transparent;padding:20px 8px 9px}
+#plate{position:absolute;width:132%;height:calc(100% + 66px);top:-33px;left:-16%;z-index:-1;filter:drop-shadow(0 10px 10px #1c3b562b);pointer-events:none}
+.app{height:34px}
+.app:hover,.app:focus-visible{background:#e3effa;color:#183449}
+.app span{color:#326496;transform:rotate(18deg)}
+.app img{height:24px;width:24px}
+
+#hint{display:none}
+#toy circle{r:20px}
+#pet,#toy{touch-action:none}
+.playing #toy,.playing #pet{pointer-events:none}
+.solid #outline{fill:#fbfcfd}
+#plate{overflow:visible}
+
+/* Keep the glass and the moving pup sharp throughout the fetch. */
+#controls{transition:filter .2s ease-out,opacity .2s ease-out}
+.playing #controls{filter:blur(4px);opacity:.52;transition-duration:.14s}
+.paused #controls{transition:none}
+.playing #controls button:hover{background:transparent}
+.playing #list .app:hover{color:inherit}
+.playing #list .app:hover span{opacity:0}
+#pet{pointer-events:visiblePainted}
+#yard{overflow:visible}
+#list,#prefs{height:252px;margin:auto}
+#list{width:min(100%,190px)}
+.app{position:relative;height:42px;padding:0 0 0 max(8px, calc(50% - 59px));gap:11px;font-size:14px}
+.app img{width:28px;height:28px}
+.app span{position:absolute;right:10px}
+#prefs{display:flex;flex-direction:column;justify-content:center;width:100%}
+#prefs button{font-size:13px;gap:9px;height:36px;padding:0 10px}
+#prefs svg{width:16px;color:#506277}
+#prefs hr{width:calc(100% - 20px);margin:4px auto}
+#more{width:auto;margin:9px auto 0;justify-content:center;gap:6px;font-size:13px;color:#5f7082;height:30px}
+#more svg{width:17px}
+#status{position:absolute;bottom:41px;left:50%;transform:translateX(-50%);background:#243749;color:#fff;white-space:nowrap;padding:8px 12px;border-radius:12px;font-size:12px;pointer-events:none}
+#status:empty{display:none}
+#quit{color:#ad4141}
+#auth i{height:6px;width:6px;background:#de943d;border-radius:50%;margin-left:auto}
+#list .app:focus-visible,#prefs button:focus-visible,#more:focus-visible{outline:2px solid #4474a7}
+html,body{background:transparent;overflow:hidden;-webkit-user-select:none;user-select:none}
+.scene{background:transparent;padding:0 6px 52px}
+button{appearance:none;-webkit-appearance:none}
+#list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#list .app{padding-left:var(--pad,34px);padding-right:23px;gap:10px}
+#list .app img{flex:none;-webkit-user-drag:none}
+#list .app b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .app span{right:4px}
+#list .app:focus:not(:focus-visible){outline:none}
+#list.empty{display:grid;place-content:center;color:#576677;font-size:13px}
+#plate{filter:drop-shadow(0 3px 8px #15263938) drop-shadow(0 0 1px #15263955)}
+#yard{height:auto}
+#prefs button[hidden]{display:none!important}
+body.paused *{animation-play-state:paused!important}
+</style>
+<div id="park"><svg id="yard" viewBox="0 0 460 132">
+<defs>
+<!-- Two soft falloffs follow the whole moving silhouette, including its top edge. -->
+<filter id="pupShadow" x="-35%" y="-35%" width="170%" height="175%" color-interpolation-filters="sRGB">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="soft"/>
+  <feOffset in="soft" dy="1.1" result="lift"/>
+  <feGaussianBlur in="SourceAlpha" stdDeviation="1.05" result="near"/>
+  <feComposite in="lift" in2="near" operator="arithmetic" k2=".24" k3=".17" result="shadowAlpha"/>
+  <feFlood flood-color="#20354c" result="ink"/>
+  <feComposite in="ink" in2="shadowAlpha" operator="in" result="shade"/>
+</filter>
+<g id="treat"><path d="M-10 -4C-12 -13 -24 -7 -17 0C-24 7 -12 13 -10 4H10C12 13 24 7 17 0C24 -7 12 -13 10 -4Z" fill="#ffcc74" stroke="#935824" stroke-width="1.25"/><path d="M-8 -1.7H8" stroke="#fff1be" stroke-width="1.6" stroke-linecap="round"/></g>
+<g id="print" fill="#345770"><ellipse rx="3" ry="2.6"/><circle cx="-3" cy="-3" r="1.15"/><circle cy="-4.5" r="1.2"/><circle cx="3" cy="-3" r="1.15"/></g>
+</defs>
+<g id="trail"></g>
+<ellipse id="shade" cy="131" rx="33" ry="3" fill="#415c76" opacity=".2"/>
+<path id="lead" fill="none" stroke="#38526b" stroke-width="2.4" stroke-linecap="round"/>
+<use href="#pet" filter="url(#pupShadow)" pointer-events="none" aria-hidden="true"/>
+<g id="pet">
+<g id="body">
+<path id="tail" d="M-16 -21 Q-37 -21 -36 -37" stroke="white" stroke-width="8" fill="none" stroke-linecap="round"/>
+<g id="feet" stroke-width="10" stroke-linecap="round"><path stroke="#cedbe5"/><path stroke="#cedbe5"/><path stroke="white"/><path stroke="white"/></g>
+<rect x="-24" y="-31" width="48" height="24" rx="12" fill="white"/>
+
+</g>
+<g id="scarf">
+<g id="ends">
+<path fill="#214d9d" d="M-16 -1Q-26 1 -30 13L-39 9Q-33 -3 -18 -5Z"/>
+<path fill="#347cfa" d="M-16 -2C-28 -12 -36 2 -50 -6L-47 1L-51 5C-36 12 -29 -2 -17 6Z"/>
+<path d="M-43 -3L-43 6M-39 -3L-39 6" stroke="#d6ebff" stroke-width="1.7"/>
+</g>
+<path d="M-22 -8Q0 -3 22 -8Q28 -6 23 3Q0 11 -23 3Q-27 -4 -22 -8Z" fill="#2355bb"/>
+<path d="M-23 -9Q0 -5 23 -9Q27 -7 24 0Q0 7 -24 0Q-27 -7 -23 -9Z" fill="#4289ff"/>
+<circle cx="-20" cy="0" r="5.5" fill="#2a6ce1"/>
+</g>
+<g id="skull">
+<path fill="white" d="M-29 -9Q-29 -29 -11 -29C-7 -29 -10 -22 -5 -22H5C10 -22 7 -29 11 -29Q29 -29 29 -9V10Q29 29 10 29H-10Q-29 29 -29 10Z"/>
+<g id="muzzle" fill="#15191e"><circle class="eye" cx="-12.7" r="4.65"/><circle class="eye" cx="12.7" r="4.65"/><circle cy="8" r="3.65"/></g>
+</g></g>
+<g id="toy" transform="translate(230 130)"><circle r="25" fill="transparent"/><use href="#treat"/></g>
+</svg></div>
+<main><svg id="plate" viewBox="0 0 360 440" preserveAspectRatio="none">
+<defs>
+<linearGradient id="frost" x2=".65" y2="1">
+ <stop stop-color="#fff" stop-opacity=".23"/><stop offset=".44" stop-color="#f3f9ff" stop-opacity=".085"/><stop offset="1" stop-color="#e8f3ff" stop-opacity=".16"/>
+</linearGradient>
+<linearGradient id="edgeLight" x1=".14" x2=".82" y2=".98">
+ <stop stop-color="white"/><stop offset=".28" stop-color="white" stop-opacity=".25"/><stop offset=".57" stop-color="#d6eeff" stop-opacity=".1"/><stop offset=".84" stop-color="#fff" stop-opacity=".72"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/>
+</linearGradient>
+</defs><path id="outline" stroke="url(#edgeLight)" stroke-width="1.75" fill="url(#frost)" d="M180 33C148 33 145 1 86 1C14 1 -20 58 24 105Q45 124 45 149V291Q45 316 24 335C-20 382 14 439 86 439C145 439 148 407 180 407C212 407 215 439 274 439C346 439 380 382 336 335Q315 316 315 291V149Q315 124 336 105C380 58 346 1 274 1C215 1 212 33 180 33Z"/></svg>
+<div id="controls">
+<div id="list" aria-label="应用"></div>
+<div id="prefs" hidden>
+<button id="fetch"><svg viewBox="-20 -12 40 24"><use href="#treat"/></svg>丢骨头</button>
+<button id="walk" aria-pressed="false"><svg viewBox="-7 -8 14 14"><use href="#print"/></svg><span>遛一圈</span></button>
+<hr>
+<button id="collapse"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M5 5v14m13-12-5 5 5 5"/></svg><span>收起左侧图标</span></button>
+<button role="switch" aria-checked="true"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M6 16h12"/></svg>在 Dock 显示小狗<i class="switch"></i></button>
+<button id="auth"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M5 9h14m-7 0v5l-3 5m3-5 3 5"/><circle cx="12" cy="6" r="1"/></svg>授权辅助功能<i></i></button>
+<hr>
+<button id="quit"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M12 2v10M7 5a9 9 0 1 0 10 0"/></svg>退出 NotchOverflow</button>
+</div>
+<button id="more" aria-expanded="false" aria-controls="prefs"><svg viewBox="0 0 18 12" fill="currentColor"><circle cx="3" cy="6" r="1.6"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/></svg>更多</button>
+<div id="status" role="status"></div></div></main></div>
+<script>
+const $=s=>document.querySelector(s),box=$('main'),prefs=$('#prefs'),list=$('#list'),more=$('#more'),dots=more.innerHTML
+let timer
+function feedback(t){clearTimeout(timer);$('#status').textContent=t;timer=setTimeout(()=>$('#status').textContent='',1300)}
+function showMore(open){
+  prefs.hidden=!open;list.hidden=open;more.setAttribute('aria-expanded',String(open))
+  more.innerHTML=open?'‹　返回':dots
+  feedback('')
+}
+more.onclick=()=>showMore(prefs.hidden)
+let session = ''
+function send(action,index=-1,option=false){
+  window.webkit.messageHandlers.pup.postMessage({session,action,index,option})
+}
+window.presentMenu = data => {
+  session=data.session
+  document.body.classList.toggle('solid',!!data.solid)
+  document.body.classList.remove('paused')
+  showMore(false)
+  window.restartPup()
+  list.replaceChildren()
+  const ctx=document.createElement('canvas').getContext('2d')
+  ctx.font='500 14px -apple-system, sans-serif'
+  let width=118
+  for(const [i,item] of data.apps.entries()){
+    const btn=document.createElement('button')
+    btn.className='app'
+    btn.innerHTML='<img alt=""><b></b><span><svg viewBox="-6 -7 12 12"><use href="#print"/></svg></span>'
+    btn.firstChild.src=item.icon
+    btn.querySelector('b').textContent=item.title
+    btn.title=item.title+(data.trusted?' · ⌥ 点击操作原图标':'')
+    width=Math.max(width,38+ctx.measureText(item.title).width)
+    btn.onclick=e=>send('app',i,e.altKey)
+    list.append(btn)
+  }
+  list.style.setProperty('--pad',Math.max(8,Math.floor((190-width)/2))+'px')
+  list.classList.toggle('empty',!data.apps.length)
+  if(!data.apps.length)list.textContent=data.trusted?'没有隐藏的应用':'在「更多」中授权辅助功能'
+  list.scrollTop=0
+  $('#auth').hidden=data.trusted
+  $('#collapse span').textContent=data.collapsed?'展开左侧图标':'收起左侧图标'
+  $('#collapse svg').style.transform=data.collapsed?'scaleX(-1)':''
+  $('[role=switch]').setAttribute('aria-checked',String(data.dock))
+  if(document.activeElement)document.activeElement.blur()
+  return list.children.length
+}
+window.revealRows=()=>{
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const rows=[...list.querySelectorAll('.app')].slice(0,6)
+  for(const [i,row] of [...rows,more].entries()){
+    row.animate([{opacity:0,transform:'translateY(-5px)'},{opacity:1,transform:'translateY(0)'}],
+      {duration:145,delay:i*12,easing:'cubic-bezier(.2,.75,.2,1)',fill:'backwards'})
+  }
+}
+window.pauseMenu=()=>{session='';document.body.classList.add('paused');window.restartPup()}
+for(const id of ['collapse','auth','quit'])$('#'+id).onclick=()=>send(id)
+$('[role=switch]').onclick=()=>send('dock')
+document.oncontextmenu=e=>e.preventDefault()
+document.onkeydown=e=>{
+  if(e.key==='Escape'){
+    e.preventDefault()
+    if(!prefs.hidden){showMore(false);more.focus()}else send('dismiss')
+  }
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault()
+    const buttons=Array.from(box.querySelectorAll('button')).filter(b=>b.offsetHeight)
+    const i=buttons.indexOf(document.activeElement)
+    buttons[(i+(e.key==='ArrowDown'?1:i<0?0:-1)+buttons.length)%buttons.length].focus()
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('main,#toy,#pet'))send('dismiss')
+})
+</script><script>
+(()=>{
+const el=id=>document.getElementById(id),yard=el('yard'),toy=el('toy'),pet=el('pet'),walk=el('walk')
+const move=(node,v)=>node.setAttribute('transform',v),clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+const floor=131,home=230,restX=230,restY=130
+let x=home,y=floor,d=1,side=0,phase=0,mode='rest',since=0,last=0,raf=0
+let bx=restX,by=restY,vx=0,vy=0,angle=0,spin=0,aim=0,heart=-1000
+let tx=0,ty=0,seq=[],step=0,trail=[],pointer=null,origin,prev,far=false
+let scale=1,width=0,walls=[],low,high,clock=0,grab,settled=0
+const active=()=>['drag','flight','pick','carry','drop'].includes(mode)
+const path=el('outline'), outline=[]
+for(let i=0,len=path.getTotalLength();i<240;i++)outline.push(path.getPointAtLength(len*i/240))
+function measure(){
+  scale=yard.getBoundingClientRect().width/460
+  width=box.offsetWidth/scale
+  const b=box.getBoundingClientRect(),r=yard.getBoundingClientRect()
+  let pts=[]
+  {
+    const a=el('plate').getBoundingClientRect()
+    pts=outline.map(p=>[(a.left-r.left+p.x*a.width/360)/scale,(a.top-r.top+p.y*a.height/440)/scale])
+  }
+  walls=pts.map(([a,b],i)=>{
+    const [c,e]=pts[(i+1)%pts.length],L=Math.hypot(c-a,e-b)
+    return {a,b,L,u:(c-a)/L,v:(e-b)/L}
+  })
+  low=Math.min(...pts.map(p=>p[1]));high=Math.max(...pts.map(p=>p[1]))
+}
+function edge(X){let u=Math.min(1,Math.abs(X-home)/(.34*width));return floor-(16*(1-Math.cos(Math.PI*u))/scale)}
+function animate(){if(!raf)raf=requestAnimationFrame(frame)}
+function change(m){
+  mode=m;since=performance.now()
+  walk.setAttribute('aria-pressed',String(m==='walk'||m==='lead'))
+  walk.querySelector('span').textContent=m==='walk'||m==='lead'?'结束散步':'遛一圈'
+  document.querySelector('.scene').classList.toggle('playing',active())
+  animate()
+}
+function reset(){
+  pointer=null;bx=restX;by=restY;angle=0;vx=vy=spin=0;clock=0;settled=0
+  x=home;y=floor;side=0;d=1
+  trail.forEach(([p])=>p.remove());trail=[]
+  change('rest')
+}
+new ResizeObserver(()=>{const old=width;measure();if(old!==width && active())reset();else animate()}).observe(box)
+window.addEventListener('resize',()=>{const old=scale;measure();if(old!==scale)reset()})
+// A rigid bone with two rounded ends. Resolve each contact at the actual point of impact.
+function contact(px,py,rx,ry,constrain){
+  let best=Infinity,nx,ny,bestSign=1
+  for(let i=0;i<walls.length;i++){
+    const {a,b,L,u,v}=walls[i],dx=px-a,dy=py-b
+    const q=clamp(dx*u+dy*v,0,L),ex=dx-u*q,ey=dy-v*q,D=ex*ex+ey*ey
+    if(D<best){best=D;nx=v;ny=-u
+      if(ey*u-ex*v>0)bestSign=-1;else bestSign=1
+    }
+  }
+  const penetration=10-Math.sqrt(best)*bestSign
+  if(penetration<=0)return
+  bx+=nx*penetration;by+=ny*penetration
+  if(constrain)return
+  const arm=rx*ny-ry*nx, vn=vx*nx+vy*ny+arm*spin
+  if(vn>=0)return
+  const impulse=-(1+(vn < -65 ? .53 : 0))*vn/(1+arm*arm/195)
+  vx+=nx*impulse;vy+=ny*impulse;spin+=arm*impulse/195
+  const f=clamp((vx*ny-vy*nx)*.16,-impulse*.35,impulse*.35)
+  vx-=f*ny;vy+=f*nx;spin*=.90
+}
+function solve(lock=false){
+  const a=13*Math.cos(angle),b=13*Math.sin(angle)
+  for(const sign of [-1,1])contact(bx+a*sign,by+b*sign,a*sign,b*sign,lock)
+}
+function physics(dt){
+  clock+=dt
+  const h=1/120
+  while(clock>=h){
+    vy+=1020*h;vx*=.998;spin*=.996
+    bx+=vx*h;by+=vy*h;angle+=spin*h
+    solve();clock-=h
+    settled=Math.hypot(vx,vy)<38?settled+h:0
+  }
+}
+function release(){
+  clock=settled=0;spin=clamp(vx/65,-10,10)
+  change('flight')
+}
+function toss(){
+  reset();measure()
+  vx=(Math.random()<.5?-1:1)*(190+Math.random()*390)
+  vy=130+Math.random()*300
+  release()
+}
+el('fetch').onclick=()=>{showMore(false);toss()}
+walk.onclick=()=>{showMore(false);if(mode==='walk'||mode==='lead'){pointer=null;change('home');return}reset();seq=[124,336,230];change('walk')}
+function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(yard.getScreenCTM().inverse())}
+function start(e){
+  if(pointer!==null||active()||e.button!==0)return
+  e.preventDefault();measure();pointer=e.pointerId;yard.setPointerCapture(pointer)
+  origin=point(e);prev={x:origin.x,y:origin.y,t:e.timeStamp};far=false
+  if(e.currentTarget===toy){reset();pointer=e.pointerId;change('drag')}
+  else{tx=x;ty=60;change('lead')}
+}
+toy.onpointerdown=pet.onpointerdown=start
+yard.onpointermove=e=>{
+  if(e.pointerId!==pointer)return
+  let p=point(e)
+  if(Math.hypot(p.x-origin.x,p.y-origin.y)>4)far=true
+  if(!far)return
+  if(mode==='lead'){tx=clamp(p.x,110,350);ty=clamp(p.y,20,118)}
+  else{
+    const dt=Math.max(8,e.timeStamp-prev.t)/1000
+    vx=clamp(.35*vx+.65*(p.x-prev.x)/dt,-730,730)
+    vy=clamp(.35*vy+.65*(p.y-prev.y)/dt,-730,730)
+    bx=clamp(p.x,home-width*.65,home+width*.65);by=clamp(p.y,low,high)
+    angle=clamp(vx/1300,-.55,.55)
+    for(let i=0;i<5;i++)solve(true)
+  }
+  prev={x:p.x,y:p.y,t:e.timeStamp};animate()
+}
+yard.onpointerup=e=>{
+  if(e.pointerId!==pointer)return
+  pointer=null
+  if(mode==='lead'){if(!far)heart=performance.now();change('home')}
+  else if(!far)toss()
+  else{let decay=Math.exp(-Math.max(0,e.timeStamp-prev.t-30)/48);vx*=decay;vy*=decay;release()}
+}
+yard.onpointercancel=yard.onlostpointercapture=e=>{if(e.pointerId===pointer)reset()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')reset()})
+function paw(t){
+  let p=document.createElementNS(yard.namespaceURI,'use');p.setAttribute('href','#print')
+  move(p,'translate('+(x-d*19)+' '+(y-(step%2?10:5))+') rotate('+(d*90)+')')
+  el('trail').append(p);trail.push([p,t])
+}
+function frame(t){
+  raf=0;const dt=clamp((t-last)/1000,0,.04);last=t
+  let age=Math.max(0,(t-since)/1000),moving=false,leash=mode==='walk'||mode==='lead'
+  let gx=home,gy=floor,speed=175
+  if(mode==='flight')physics(dt)
+  if(mode==='drag'||(mode==='flight'&&age<.26)){gx=x;gy=y}
+  else if(mode==='flight'||mode==='pick'){
+    gx=clamp(bx,home-width*.44,home+width*.44);gy=Math.min(high-6,by+33)
+    speed=reduce?660:380
+    if(mode==='pick'){gx=x;gy=y}
+  }else if(mode==='carry'){
+    // Start gently with the toy in the mouth, then brake over the last few strides.
+    const remaining=Math.hypot(x-home,y-floor)
+    speed=reduce?640:Math.min(350,90+age*1200,75+remaining*4)
+  }
+  else if(leash||mode==='home'){gx=mode==='walk'?seq[0]:mode==='lead'?tx:home;gy=edge(gx);speed=136}
+  let dx=gx-x,dy=gy-y,len=Math.hypot(dx,dy)
+  if(len>1){
+    let dist=Math.min(dt*speed,len)
+    if(Math.abs(dx)>2)d=Math.sign(dx)
+    x+=dx*dist/len;y+=dy*dist/len;moving=true
+    phase+=dist*.115
+    if(!reduce&&Math.floor(phase/3.14)>step){step=Math.floor(phase/3.14);paw(t)}
+  }else{x=gx;y=gy}
+  if(leash||mode==='home')y=edge(x)
+  if(!moving&&mode==='walk'){seq.shift();if(!seq.length)change('rest')}
+  if(!moving&&mode==='home')change('rest')
+  if(mode==='flight'&&age>.32&&len<13&&(settled>.05||age>1.45)){
+    grab={x:bx,y:by,a:angle};change('pick');age=0
+  }
+  // 'moving' describes the state at frame start. Picking up the toy is a stop, not arrival.
+  if(mode==='pick'&&age>=.30){
+    change('carry');age=0
+  }else if(mode==='carry' && Math.hypot(home-x,floor-y)<.01){
+    grab={x:bx,y:by,a:angle};change('drop');age=0
+  }
+  const k=1-Math.exp(-dt*15)
+  let facing=mode==='drag'?clamp((bx-home)/140,-1,1):moving?clamp(dx/45,-1,1):0
+  side+=(facing-side)*k
+  let stride=moving&&!reduce?Math.sin(phase):0,bob=Math.abs(stride)*3,jump=!reduce&&heart>0&&t-heart<500?Math.sin((t-heart)*Math.PI/500)*11:0
+  const bend=mode==='pick'?age/.30:mode==='drop'?age/.46:0
+  const dip=reduce?0:(mode==='pick'?18:22)*Math.sin(Math.PI*clamp(bend,0,1))**2
+  let hx=side*17,hy=-57-bob+dip,base=y-jump
+  el('shade').setAttribute('cy',y)
+  el('shade').setAttribute('cx',x)
+  const rise=floor-y
+move(pet,'translate('+x+' '+base+')')
+move(el('body'),'translate(0 '+(-bob)+') scale('+d+' 1)')
+move(el('scarf'),'translate('+(hx*.79)+' '+(-25-bob+dip*.18)+') scale('+d+' 1)')
+const flutter=reduce?0:moving?Math.sin(phase*.92)*12+10:jump*.9
+move(el('ends'),'rotate('+flutter+' -18 0)')
+const tilt=side*(4+dip*.6)+jump*.8
+move(el('skull'),'translate('+hx+' '+hy+') rotate('+tilt+')')
+const gaze=side*6+(active()?0:aim)*(1-Math.abs(side))
+move(el('muzzle'),'translate('+gaze+' '+(mode==='drag'?4:1)+')')
+move(el('tail'),'rotate('+((moving||jump>0)&&!reduce?Math.sin(t*.032)*24:0)+' -16 -21)')
+Array.from(el('feet').children).forEach((p,i)=>{let a=i%2?14:-14,b=i<2?-1:1,s=stride*b*Math.sign(a);p.setAttribute('d','M'+a+' -13 l'+(s*8+b*2)+' '+(8+bob-Math.max(0,s)*4))})
+el('shade').setAttribute('cx',x)
+
+// Transform the bite point with the head, including the vertical bounce on each stride.
+const rad=tilt*Math.PI/180
+const mouthX=x+hx+gaze*Math.cos(rad)-18*Math.sin(rad)
+const mouthY=base+hy+gaze*Math.sin(rad)+18*Math.cos(rad)
+if(mode==='pick'){
+  const z=clamp((age-.08)/.12,0,1)
+  let f=z*z*(3-2*z)
+  bx=grab.x+(mouthX-grab.x)*f;by=grab.y+(mouthY-grab.y)*f
+  angle=Math.atan2(Math.sin(2*grab.a),Math.cos(2*grab.a))*.5*(1-f)
+}
+if(mode==='carry'){bx=mouthX;by=mouthY;angle=rad}
+if(mode==='drop'){
+  const f=clamp((age-.19)/.13,0,1)
+  bx=mouthX+(restX-mouthX)*f
+  by=mouthY+(restY-mouthY)*f*f
+  angle=rad*(1-f)
+  if(age>=.46){change('rest');heart=t}
+}
+move(toy,'translate('+bx+' '+by+') rotate('+(angle*180/Math.PI)+')')
+let lx=mode==='lead'&&far?tx:clamp(x+d*58,90,370),ly=mode==='lead'&&far?ty:44
+el('lead').setAttribute('d',leash?'M'+(x+hx)+' '+(105-rise)+' Q'+((x+lx)/2)+' '+(ly+57)+' '+lx+' '+ly+' q-12 -14 0 -14 q12 0 0 14':'')
+trail=trail.filter(([p,b])=>{p.style.opacity=.32*(1-(t-b)/900);if(t-b<900)return true;p.remove();return false})
+if(!document.body.classList.contains('paused') && ((mode!=='rest'&&mode!=='drag')||age<1||trail.length||t-heart<650))animate()
+}
+box.addEventListener('pointermove',e=>{aim=clamp((e.clientX-box.getBoundingClientRect().left-box.offsetWidth/2)/36,-4,4);animate()})
+box.addEventListener('pointerleave',()=>{aim=0;animate()})
+box.addEventListener('click',()=>{heart=performance.now();animate()})
+window.restartPup=()=>{measure();reset();aim=0;heart=-1000;cancelAnimationFrame(raf);frame(performance.now())}
+measure();animate()
+})()
+</script>
+</html>
