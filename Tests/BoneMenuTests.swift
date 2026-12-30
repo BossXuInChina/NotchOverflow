@@ -23,6 +23,17 @@ final class MenuTests: NSObject, WKNavigationDelegate {
                 throw Error('Dimmed artwork: ' + id)
             }
           }
+          const actions = []
+          send = action => actions.push(action)
+          for (const collapsed of [false, false, true, true, false]) {
+            presentMenu({session:'test', apps:[], collapsed})
+            click('more')
+            const title = document.querySelector('#collapse span').textContent
+            click('collapse')
+            if (title !== (collapsed ? '展开左侧图标' : '收起左侧图标') ||
+                actions.pop() !== (collapsed ? 'expand' : 'collapse'))
+              throw Error('Action disagrees with label')
+          }
           for (const solid of [false, true]) {
             presentMenu({session:'test', apps:[], solid, collapsed:true, dock:false, trusted:false})
             const initial = fill()

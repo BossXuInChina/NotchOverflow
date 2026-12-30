@@ -60,7 +60,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var config = OverflowConfig()
     private var layoutGeneration = 0
     private var collapsePending = false
-    private var wantsCollapse: Bool { collapsePending || config.collapseLeft }
+    private var isCollapsed: Bool { layoutSample()?.collapsed == true }
+    private var placements = [CGFloat]()
     private var recollapseWorkItem: DispatchWorkItem?
 
     private let triggerAutosave = "NotchOverflowTrigger"
@@ -78,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // Re-launching / clicking app in Spotlight or /Applications always expands hidden bar safely
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         pup.play("hello")
-        if wantsCollapse { requestCollapse(false) }
+        if collapsePending || config.collapseLeft { requestCollapse(false) }
         return true
     }
 
@@ -121,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panelItems = dropdownMenu.items.filter { $0.representedObject is URL || $0.representedObject is DiscoveredItem }
         pup.menu(true)
         button.highlight(true)
-        boneMenu.present(from:button,apps:panelItems,collapsed:wantsCollapse,dock:dockEnabled,trusted:AXIsProcessTrusted())
+        boneMenu.present(from:button,apps:panelItems,collapsed:isCollapsed,dock:dockEnabled,trusted:AXIsProcessTrusted())
     }
 
     private func showNativeMenu() {
@@ -137,7 +138,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let item = entry.representedObject as? DiscoveredItem {
                 launchItem(item,option:option)
             } else { openShortcut(entry) }
-        case "collapse": toggleCollapseLeft()
+        case "collapse": setCollapsed(true)
+        case "expand": setCollapsed(false)
         case "dock": toggleDock()
         case "auth": requestAccessibility()
         case "quit": quitApp()
@@ -169,6 +171,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             saveConfig(OverflowConfig(collapseLeft:false))
             return
         }
+        removeSpacer()
+        placements.removeAll()
         // Let the nonactivating menu end its exit animation before measuring.
         pollLayout(CollapseLayout(), generation:layoutGeneration, attempt:0, delay:0.17)
     }
@@ -188,8 +192,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let sample else {return}
                 let ud = UserDefaults.standard
                 // The spacer is a separate menu bar item. Never rewrite the dog's saved position.
-                let offset = attempt == 0 ? 1 : max(2, sample.trigger.width / 2)
-                ud.set(Double(sample.distance + offset), forKey:"NSStatusItem Preferred Position \(self.spacerAutosave)")
+                if self.placements.isEmpty {
+                    let saved = ud.double(forKey:"NSStatusItem Preferred Position \(self.triggerAutosave)")
+                    self.placements = sample.placementDistances(saved:saved)
+                }
+                ud.set(self.placements[attempt], forKey:"NSStatusItem Preferred Position \(self.spacerAutosave)")
                 let sp = NSStatusBar.system.statusItem(withLength:1)
                 sp.autosaveName = self.spacerAutosave
                 sp.button?.title = ""
@@ -203,8 +210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return
             case .retry:
                 self.removeSpacer()
-                if attempt == 0 {
-                    self.pollLayout(CollapseLayout(),generation:generation,attempt:1,delay:0.20)
+                if attempt + 1 < max(2, self.placements.count) {
+                    self.pollLayout(CollapseLayout(),generation:generation,attempt:attempt+1,delay:0.20)
                 } else {
                     self.collapsePending = false
                     self.saveConfig(OverflowConfig(collapseLeft:false))
@@ -346,7 +353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let m = NSMenu()
         m.addItem(withTitle:"和小狗打招呼", action:#selector(greet), keyEquivalent:"").target = self
-        m.addItem(withTitle:wantsCollapse ? "展开左侧图标" : "收起左侧图标", action:#selector(toggleCollapseLeft), keyEquivalent:"").target = self
+        addCollapseAction(to:m)
         m.addItem(withTitle:"从 Dock 隐藏小狗", action:#selector(toggleDock), keyEquivalent:"").target = self
         return m
     }
@@ -398,9 +405,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let collapseItem = NSMenuItem(title: wantsCollapse ? "展开左侧图标" : "收起左侧图标", action: #selector(toggleCollapseLeft), keyEquivalent: "")
-        collapseItem.target = self
-        menu.addItem(collapseItem)
+        addCollapseAction(to:menu)
         let dock = menu.addItem(withTitle:"在 Dock 显示小狗", action:#selector(toggleDock), keyEquivalent:"")
         dock.target = self
         dock.state = dockEnabled ? .on : .off
@@ -454,11 +459,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             recollapseWorkItem?.cancel()
             layoutGeneration += 1
             collapsePending = false
+            let generation = layoutGeneration
             removeSpacer()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                guard self?.layoutGeneration == generation else { return }
                 self?.performPress(item)
                 let work = DispatchWorkItem { [weak self] in
-                    guard let self = self, self.config.collapseLeft else { return }
+                    guard let self, self.layoutGeneration == generation, self.config.collapseLeft else { return }
                     self.requestCollapse(true)
                 }
                 self?.recollapseWorkItem = work
@@ -479,8 +486,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func toggleCollapseLeft() {
-        let target = !wantsCollapse
+    private func addCollapseAction(to menu:NSMenu) {
+        let collapsed = isCollapsed
+        let item = menu.addItem(withTitle:collapsed ? "展开左侧图标" : "收起左侧图标",
+                                action:#selector(changeCollapse(_:)), keyEquivalent:"")
+        item.target = self
+        item.tag = collapsed ? 0 : 1
+    }
+
+    @objc private func changeCollapse(_ item:NSMenuItem) {
+        setCollapsed(item.tag == 1)
+    }
+
+    private func setCollapsed(_ target:Bool) {
+        if target && (collapsePending || isCollapsed) { return }
         requestCollapse(target)
         pup.play(target ? "close" : "hello")
     }

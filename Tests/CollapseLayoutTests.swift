@@ -10,6 +10,12 @@ struct CollapseLayoutTests {
                           trigger:CGRect(x:1158,y:1130,width:44,height:39),
                           spacer:CGRect(x:1141,y:1130,width:17,height:39))
         precondition(base.distance == 642)
+        var shifted = base
+        shifted.trigger.origin.x += 38
+        precondition(shifted.placementDistances(saved:642) == [643,605,626])
+        precondition(base.placementDistances(saved:642) == [643,664])
+        precondition(base.placementDistances(saved:0) == [643,664])
+        print("PASS saved order after neighboring items resize")
         var left = base
         left.trigger.origin.x = -9000
         var notch = base
@@ -37,17 +43,32 @@ struct CollapseLayoutTests {
             precondition(actual==expected, "\(name) \(actual)")
             print("PASS",name,actual)
         }
-        let stable=[Sample?](repeating:base,count:20)
-        let before=Array(stable.prefix(6))
+        let before = [Sample?](repeating:base,count:6)
+        var wide = base
+        wide.spacer = CGRect(x:-3844,y:1130,width:5002,height:39)
+        let after = [Sample?](repeating:wide,count:14)
+        let stable = before + after
         let ok:[Step]=[.insert,.expand,.commit]
         run("normal",stable,ok)
         run("startup",[nil,nil,notch]+stable,ok)
         run("status item still moving at 80ms",[base,base,unset,wrong,nil]+stable,ok)
-        run("temporary offscreen at 120ms",before+[left,left,notch,notch,nil]+stable,ok)
+        run("temporary offscreen at 120ms",before+[left,left,notch,notch,nil]+after,ok)
         run("persistent notch obstruction",before+Array(repeating:notch,count:15),[.insert,.expand,.retry])
         run("wrong side",[base,base]+Array(repeating:wrong,count:15),[.insert,.retry])
         run("another item between",[base,base]+Array(repeating:distant,count:15),[.insert,.retry])
         run("trigger not ready",Array(repeating:nil,count:15),[.retry])
-        run("second screen",Array(repeating:external,count:20),ok)
+        var externalWide = wide
+        externalWide.screen = external.screen
+        externalWide.notchRight = nil
+        externalWide.trigger = external.trigger
+        externalWide.spacer?.origin.x -= 1800
+        run("second screen",Array(repeating:external,count:6)+Array(repeating:externalWide,count:14),ok)
+        let retry: [Step] = [.insert,.expand,.retry]
+        run("spacer stayed narrow",Array(repeating:base,count:20),retry)
+        run("spacer disappeared",before+Array(repeating:unset,count:14),retry)
+        var misplaced = wide
+        misplaced.spacer?.origin.x -= 44
+        run("icon slipped between spacer and dog",before+Array(repeating:misplaced,count:14),retry)
+        run("slow spacer",before+Array(repeating:base,count:9)+after,ok)
     }
 }

@@ -191,6 +191,7 @@ window.presentMenu = data => {
   if(!data.apps.length)list.textContent=data.trusted?'没有隐藏的应用':'在「更多」中授权辅助功能'
   list.scrollTop=0
   $('#auth').hidden=data.trusted
+  $('#collapse').onclick=()=>send(data.collapsed?'expand':'collapse')
   $('#collapse span').textContent=data.collapsed?'展开左侧图标':'收起左侧图标'
   $('#collapse svg').style.transform=data.collapsed?'scaleX(-1)':''
   $('[role=switch]').setAttribute('aria-checked',String(data.dock))
@@ -206,7 +207,7 @@ window.revealRows=()=>{
   }
 }
 window.pauseMenu=()=>{session='';document.body.classList.add('paused');window.restartPup()}
-for(const id of ['collapse','auth','quit'])$('#'+id).onclick=()=>send(id)
+for(const id of ['auth','quit'])$('#'+id).onclick=()=>send(id)
 $('[role=switch]').onclick=()=>send('dock')
 document.oncontextmenu=e=>e.preventDefault()
 document.onkeydown=e=>{

@@ -18,11 +18,31 @@ struct CollapseLayout {
 
         var distance: CGFloat { screen.maxX - trigger.minX }
 
+        // Control Center orders status items by their saved preferred positions.
+        // The live frame can shift as other items change width.
+        func placementDistances(saved: CGFloat?) -> [CGFloat] {
+            var candidates = [CGFloat]()
+            if let saved, saved.isFinite, saved > 0, saved < screen.width {
+                candidates.append(saved + 1)
+            }
+            for value in [distance + 1, distance + max(2, trigger.width / 2)] {
+                if !candidates.contains(value) { candidates.append(value) }
+            }
+            return candidates
+        }
+
         var spacerOnLeft: Bool {
             guard let spacer, spacer.width > 0, spacer.height > 0 else { return false }
             let gap = trigger.minX - spacer.maxX
             return spacer.minX < trigger.minX && gap >= -1 && gap <= 24 &&
                 abs(trigger.midY - spacer.midY) < 6
+        }
+
+        // A visible trigger alone is not proof that the icons moved off screen.
+        var collapsed: Bool {
+            guard let spacer else { return false }
+            return reachable && spacerOnLeft && spacer.minX < screen.minX &&
+                spacer.width > trigger.minX - screen.minX
         }
     }
 
@@ -36,11 +56,15 @@ struct CollapseLayout {
     mutating func read(_ sample: Sample?) -> Step {
         ticks += 1
         defer { previous = sample }
-        let valid = sample?.reachable == true &&
-            (phase != .placing || sample?.spacerOnLeft == true)
+        let valid: Bool
+        switch phase {
+        case .locating: valid = sample?.reachable == true
+        case .placing: valid = sample?.reachable == true && sample?.spacerOnLeft == true
+        case .checking: valid = sample?.collapsed == true
+        }
         if valid, let sample {
             if let previous, previous.trigger == sample.trigger, previous.screen == sample.screen,
-               phase != .placing || previous.spacer == sample.spacer {
+               phase == .locating || previous.spacer == sample.spacer {
                 stable += 1
             } else { stable = 1 }
         } else { stable = 0 }
